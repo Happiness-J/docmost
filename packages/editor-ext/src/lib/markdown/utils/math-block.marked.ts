@@ -1,10 +1,11 @@
-import { Token, TokenizerThis, marked } from 'marked';
+import { Token, TokenizerThis } from 'marked';
 import { findInParagraph } from './find-in-paragraph';
 
 interface MathBlockToken {
   type: 'mathBlock';
   text: string;
   raw: string;
+  escaped: true;
 }
 
 export const mathBlockExtension = {
@@ -22,17 +23,15 @@ export const mathBlockExtension = {
         type: 'mathBlock',
         raw: match[0],
         text: match[2]?.trim(),
+        // marked escapes extension HTML again unless the token opts out
+        escaped: true,
       };
     }
   },
   renderer(token: Token) {
     const mathBlockToken = token as MathBlockToken;
-    // parse to prevent escaping slashes
-    const latex = marked
-      .parse(mathBlockToken.text)
-      .toString()
-      .replace(/<(\/)?p>/g, '');
-
-    return `<div data-type="${mathBlockToken.type}" data-katex="true">${latex}</div>`;
+    // The old markdown parse wrapped the formula in a paragraph, so the
+    // stored text kept its trailing newline.
+    return `<div data-type="${mathBlockToken.type}" data-katex="true">${mathBlockToken.text}\n</div>`;
   },
 };

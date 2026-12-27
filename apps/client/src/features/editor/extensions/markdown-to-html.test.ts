@@ -85,6 +85,24 @@ describe("markdownToHtml", () => {
     ]);
   });
 
+  it("keeps comparison signs in an inline formula", () => {
+    const html = markdownToHtml("$x < y$") as string;
+    expect(html).toContain(">x < y\n<");
+    expect(html).not.toContain("&lt;");
+    expect(html).not.toContain("&gt;");
+  });
+
+  it("keeps the alignment separator in a block formula", () => {
+    const html = markdownToHtml("$$\na &= b\n$$") as string;
+    expect(html).toContain("a &= b");
+    expect(html).not.toContain("&amp;");
+  });
+
+  it("keeps backslashes in a formula", () => {
+    const html = markdownToHtml("$\\alpha$") as string;
+    expect(html).toContain(">\\alpha\n<");
+  });
+
   it.each(["It costs $5 or $6", "It costs $ 5$", "It costs5$ or 6$"])(
     "finds no formula in %j",
     (markdown) => {

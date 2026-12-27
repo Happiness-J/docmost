@@ -1,9 +1,10 @@
-import { Token, marked } from 'marked';
+import { Token } from 'marked';
 
 interface MathInlineToken {
   type: 'mathInline';
   text: string;
   raw: string;
+  escaped: true;
 }
 
 const inlineMathRegex = /^\$(?!\s)(.+?)(?<!\s)\$(?!\d)/;
@@ -29,17 +30,15 @@ export const mathInlineExtension = {
         type: 'mathInline',
         raw: match[0],
         text: match[1]?.trim(),
+        // marked escapes extension HTML again unless the token opts out
+        escaped: true,
       };
     }
   },
   renderer(token: Token) {
     const mathInlineToken = token as MathInlineToken;
-    // parse to prevent escaping slashes
-    const latex = marked
-      .parse(mathInlineToken.text)
-      .toString()
-      .replace(/<(\/)?p>/g, '');
-
-    return `<span data-type="${mathInlineToken.type}" data-katex="true">${latex}</span>`;
+    // The old markdown parse wrapped the formula in a paragraph, so the
+    // stored text kept its trailing newline.
+    return `<span data-type="${mathInlineToken.type}" data-katex="true">${mathInlineToken.text}\n</span>`;
   },
 };
